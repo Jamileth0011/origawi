@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/colores.dart';
 import '../models/origawi.dart';
 import '../viewmodels/origami_viewmodel.dart';
-import 'animacion_origami.dart';
+import 'animacion_3d_origami.dart'; // NUEVO MOTOR 3D
 
 class TutorialView extends StatefulWidget {
   final Origami origami;
@@ -21,7 +21,6 @@ class TutorialView extends StatefulWidget {
 class _TutorialViewState extends State<TutorialView> {
   int _indicePasoActual = 0;
 
-  // Al terminar: regresa a la pantalla principal (primera ruta de la pila)
   void _terminarOrigami() {
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).popUntil((route) => route.isFirst);
@@ -41,22 +40,21 @@ class _TutorialViewState extends State<TutorialView> {
     }
   }
 
-  // Animación 2D del paso (o la imagen de respaldo si no hay animación)
-  Widget _visualPaso(PasoOrigami paso, double tam) {
-    if (paso.animacion != null) {
-      return AnimacionOrigami(animacion: paso.animacion!, tamano: tam);
+  void _pasoAnterior() {
+    if (_indicePasoActual > 0) {
+      setState(() => _indicePasoActual--);
     }
-    return Image.asset(
-      paso.recursoAnimacion,
-      width: tam,
-      height: tam,
-      fit: BoxFit.contain,
-      errorBuilder: (context, error, stackTrace) =>
-          const Icon(Icons.image_not_supported, color: Colors.grey, size: 50),
+  }
+
+  // --- MOTOR 3D PARA TODOS LOS PASOS ---
+  Widget _visualPaso(PasoOrigami paso, double tam) {
+    return Animacion3DOrigami(
+      tamano: tam,
+      colorFrente: widget.origami.colorFondoTarjeta,
+      colorReverso: Colors.white,
     );
   }
 
-  // Nota para origamis modulares (cuántas piezas, cortar, pegar...)
   Widget _notaPiezas(PasoOrigami paso) {
     if (paso.piezasRequeridas == null) return const SizedBox.shrink();
     return Padding(
@@ -64,19 +62,9 @@ class _TutorialViewState extends State<TutorialView> {
       child: Text(
         paso.piezasRequeridas!,
         textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: AppColors.primario,
-        ),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primario),
       ),
     );
-  }
-
-  void _pasoAnterior() {
-    if (_indicePasoActual > 0) {
-      setState(() => _indicePasoActual--);
-    }
   }
 
   void _alternarFavorito() {
@@ -127,17 +115,10 @@ class _TutorialViewState extends State<TutorialView> {
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: AppColors.blanco,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
+                              decoration: BoxDecoration(color: AppColors.blanco, borderRadius: BorderRadius.circular(20)),
                               child: Text(
                                 'Paso ${_indicePasoActual + 1} de $totalPasos',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                  color: AppColors.primario,
-                                ),
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primario),
                               ),
                             ),
                             GestureDetector(
@@ -148,12 +129,7 @@ class _TutorialViewState extends State<TutorialView> {
                                 decoration: BoxDecoration(
                                   color: AppColors.blanco,
                                   borderRadius: BorderRadius.circular(14),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.06),
-                                      blurRadius: 8,
-                                    ),
-                                  ],
+                                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8)],
                                 ),
                                 child: const Icon(Icons.close, color: Color(0xFF1A2E1A)),
                               ),
@@ -162,67 +138,62 @@ class _TutorialViewState extends State<TutorialView> {
                         ),
                       ),
                       Expanded(
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Container(
-                              width: 270,
-                              height: 270,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.blanco.withValues(alpha: 0.6),
-                                  width: 1.5,
+                        child: GestureDetector(
+                          onHorizontalDragEnd: (DragEndDetails details) {
+                            if (details.primaryVelocity! < 0) {
+                              avanzarFull();
+                            } else if (details.primaryVelocity! > 0) {
+                              retrocederFull();
+                            }
+                          },
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Container(
+                                width: 270,
+                                height: 270,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: AppColors.blanco.withValues(alpha: 0.6), width: 1.5),
                                 ),
                               ),
-                            ),
-                            _visualPaso(pasoActual, 230),
-                            Positioned(
-                              left: 16,
-                              child: GestureDetector(
-                                onTap: _indicePasoActual > 0 ? retrocederFull : null,
-                                child: Opacity(
-                                  opacity: _indicePasoActual > 0 ? 1.0 : 0.35,
-                                  child: const Row(
+                              _visualPaso(pasoActual, 230),
+                              Positioned(
+                                left: 16,
+                                child: GestureDetector(
+                                  onTap: _indicePasoActual > 0 ? retrocederFull : null,
+                                  child: Opacity(
+                                    opacity: _indicePasoActual > 0 ? 1.0 : 0.35,
+                                    child: const Row(
+                                      children: [
+                                        Icon(Icons.chevron_left, color: AppColors.primario, size: 22),
+                                        Text('Anterior', style: TextStyle(color: AppColors.primario, fontWeight: FontWeight.w600, fontSize: 13)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                right: 16,
+                                child: GestureDetector(
+                                  onTap: avanzarFull,
+                                  child: Row(
                                     children: [
-                                      Icon(Icons.chevron_left, color: AppColors.primario, size: 22),
                                       Text(
-                                        'Anterior',
-                                        style: TextStyle(
-                                          color: AppColors.primario,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 13,
-                                        ),
+                                        _indicePasoActual < totalPasos - 1 ? 'Siguiente' : 'Terminar',
+                                        style: const TextStyle(color: AppColors.primario, fontWeight: FontWeight.w600, fontSize: 13),
+                                      ),
+                                      Icon(
+                                        _indicePasoActual < totalPasos - 1 ? Icons.chevron_right : Icons.check,
+                                        color: AppColors.primario,
+                                        size: 22,
                                       ),
                                     ],
                                   ),
                                 ),
                               ),
-                            ),
-                            Positioned(
-                              right: 16,
-                              child: GestureDetector(
-                                onTap: avanzarFull,
-                                child: Row(
-                                  children: [
-                                    Text(
-                                      _indicePasoActual < totalPasos - 1 ? 'Siguiente' : 'Terminar',
-                                      style: const TextStyle(
-                                        color: AppColors.primario,
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                    Icon(
-                                      _indicePasoActual < totalPasos - 1 ? Icons.chevron_right : Icons.check,
-                                      color: AppColors.primario,
-                                      size: 22,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                       Container(
@@ -231,12 +202,7 @@ class _TutorialViewState extends State<TutorialView> {
                         decoration: BoxDecoration(
                           color: AppColors.blanco,
                           borderRadius: BorderRadius.circular(18),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 10,
-                            ),
-                          ],
+                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)],
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -244,21 +210,13 @@ class _TutorialViewState extends State<TutorialView> {
                             Text(
                               pasoActual.descripcion,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF1A2E1A),
-                              ),
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF1A2E1A)),
                             ),
                             _notaPiezas(pasoActual),
                           ],
                         ),
                       ),
-                      Container(
-                        height: 6,
-                        width: double.infinity,
-                        color: AppColors.primarioClaro,
-                      ),
+                      Container(height: 6, width: double.infinity, color: AppColors.primarioClaro),
                     ],
                   ),
                 ),
@@ -293,15 +251,8 @@ class _TutorialViewState extends State<TutorialView> {
                     child: Container(
                       width: 40,
                       height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.blanco,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.arrow_back_ios_new,
-                        size: 16,
-                        color: Color(0xFF1A2E1A),
-                      ),
+                      decoration: BoxDecoration(color: AppColors.blanco, borderRadius: BorderRadius.circular(12)),
+                      child: const Icon(Icons.arrow_back_ios_new, size: 16, color: Color(0xFF1A2E1A)),
                     ),
                   ),
                   GestureDetector(
@@ -310,16 +261,12 @@ class _TutorialViewState extends State<TutorialView> {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: widget.origami.esFavorito
-                            ? const Color(0xFFFCE8E8)
-                            : AppColors.blanco,
+                        color: widget.origami.esFavorito ? const Color(0xFFFCE8E8) : AppColors.blanco,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         Icons.bookmark,
-                        color: widget.origami.esFavorito
-                            ? AppColors.favoritoActivo
-                            : const Color(0xFFFF8A8A),
+                        color: widget.origami.esFavorito ? AppColors.favoritoActivo : const Color(0xFFFF8A8A),
                         size: 20,
                       ),
                     ),
@@ -329,12 +276,7 @@ class _TutorialViewState extends State<TutorialView> {
             ),
             Text(
               '${widget.origami.categoria.toUpperCase()} · ${widget.origami.dificultad.toUpperCase()}',
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1,
-                color: AppColors.primario,
-              ),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1, color: AppColors.primario),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
@@ -343,11 +285,7 @@ class _TutorialViewState extends State<TutorialView> {
                 children: [
                   Text(
                     widget.origami.nombre,
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1A2E1A),
-                    ),
+                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1A)),
                   ),
                   Align(
                     alignment: Alignment.centerRight,
@@ -366,10 +304,7 @@ class _TutorialViewState extends State<TutorialView> {
                 child: Container(
                   margin: const EdgeInsets.symmetric(horizontal: 18),
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: widget.origami.colorFondoTarjeta,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
+                  decoration: BoxDecoration(color: widget.origami.colorFondoTarjeta, borderRadius: BorderRadius.circular(24)),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -378,43 +313,23 @@ class _TutorialViewState extends State<TutorialView> {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: AppColors.blanco,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                            decoration: BoxDecoration(color: AppColors.blanco, borderRadius: BorderRadius.circular(12)),
                             child: const Row(
                               children: [
                                 Icon(Icons.auto_awesome, size: 14, color: AppColors.primario),
                                 SizedBox(width: 4),
-                                Text(
-                                  'Modo guiado',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.primario,
-                                  ),
-                                ),
+                                Text('Modo guiado', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primario)),
                               ],
                             ),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: AppColors.blanco,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                            decoration: BoxDecoration(color: AppColors.blanco, borderRadius: BorderRadius.circular(12)),
                             child: const Row(
                               children: [
                                 Icon(Icons.fullscreen, size: 15, color: Color(0xFF1A2E1A)),
                                 SizedBox(width: 4),
-                                Text(
-                                  'Toca para ampliar',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF1A2E1A),
-                                  ),
-                                ),
+                                Text('Toca para ampliar', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1A2E1A))),
                               ],
                             ),
                           ),
@@ -425,20 +340,14 @@ class _TutorialViewState extends State<TutorialView> {
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColors.blanco.withValues(alpha: 0.6),
-                              width: 1.5,
-                            ),
+                            border: Border.all(color: AppColors.blanco.withValues(alpha: 0.6), width: 1.5),
                           ),
                           child: _visualPaso(pasoActual, 145),
                         ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: AppColors.blanco,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+                        decoration: BoxDecoration(color: AppColors.blanco, borderRadius: BorderRadius.circular(14)),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -447,11 +356,7 @@ class _TutorialViewState extends State<TutorialView> {
                               textAlign: TextAlign.center,
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF1A2E1A),
-                              ),
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1A2E1A)),
                             ),
                             _notaPiezas(pasoActual),
                           ],
@@ -481,9 +386,7 @@ class _TutorialViewState extends State<TutorialView> {
                       decoration: BoxDecoration(
                         color: activo ? AppColors.primario : AppColors.blanco,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: activo ? AppColors.primario : Colors.grey.shade200,
-                        ),
+                        border: Border.all(color: activo ? AppColors.primario : Colors.grey.shade200),
                       ),
                       child: Row(
                         children: [
@@ -492,22 +395,14 @@ class _TutorialViewState extends State<TutorialView> {
                             height: 22,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: activo
-                                  ? AppColors.primarioClaro
-                                  : (completado
-                                      ? const Color(0xFFEAF8EC)
-                                      : AppColors.fondoApp),
+                              color: activo ? AppColors.primarioClaro : (completado ? const Color(0xFFEAF8EC) : AppColors.fondoApp),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: completado
                                 ? const Icon(Icons.check, size: 14, color: AppColors.primario)
                                 : Text(
                                     '${idx + 1}',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: activo ? AppColors.blanco : AppColors.grisOscuro,
-                                    ),
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: activo ? AppColors.blanco : AppColors.grisOscuro),
                                   ),
                           ),
                           const SizedBox(width: 8),
@@ -516,9 +411,7 @@ class _TutorialViewState extends State<TutorialView> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: activo ? FontWeight.bold : FontWeight.w500,
-                              color: activo
-                                  ? AppColors.blanco
-                                  : (completado ? AppColors.primario : AppColors.grisOscuro),
+                              color: activo ? AppColors.blanco : (completado ? AppColors.primario : AppColors.grisOscuro),
                             ),
                           ),
                         ],
@@ -554,16 +447,9 @@ class _TutorialViewState extends State<TutorialView> {
                     children: [
                       Text(
                         '$porcentaje%',
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF1A2E1A),
-                        ),
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF1A2E1A)),
                       ),
-                      const Text(
-                        'Completado',
-                        style: TextStyle(fontSize: 11, color: AppColors.grisOscuro),
-                      ),
+                      const Text('Completado', style: TextStyle(fontSize: 11, color: AppColors.grisOscuro)),
                     ],
                   ),
                   GestureDetector(
@@ -571,14 +457,8 @@ class _TutorialViewState extends State<TutorialView> {
                     child: Container(
                       width: 48,
                       height: 48,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primarioClaro,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        esUltimoPaso ? Icons.check : Icons.chevron_right,
-                        color: AppColors.blanco,
-                      ),
+                      decoration: const BoxDecoration(color: AppColors.primarioClaro, shape: BoxShape.circle),
+                      child: Icon(esUltimoPaso ? Icons.check : Icons.chevron_right, color: AppColors.blanco),
                     ),
                   ),
                 ],
@@ -592,17 +472,10 @@ class _TutorialViewState extends State<TutorialView> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Tu progreso',
-                        style: TextStyle(fontSize: 11, color: AppColors.grisOscuro),
-                      ),
+                      const Text('Tu progreso', style: TextStyle(fontSize: 11, color: AppColors.grisOscuro)),
                       Text(
                         '${_indicePasoActual + 1}/$totalPasos',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primario,
-                        ),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primario),
                       ),
                     ],
                   ),
@@ -625,26 +498,12 @@ class _TutorialViewState extends State<TutorialView> {
               children: [
                 Icon(Icons.download_done, size: 15, color: AppColors.primario),
                 SizedBox(width: 6),
-                Text(
-                  'Disponible sin conexión ',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.grisOscuro,
-                  ),
-                ),
-                Text(
-                  'Este modelo vive en tu dispositivo.',
-                  style: TextStyle(fontSize: 11, color: AppColors.grisClaro),
-                ),
+                Text('Disponible sin conexión ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.grisOscuro)),
+                Text('Este modelo vive en tu dispositivo.', style: TextStyle(fontSize: 11, color: AppColors.grisClaro)),
               ],
             ),
             const SizedBox(height: 8),
-            Container(
-              height: 6,
-              width: double.infinity,
-              color: AppColors.primarioClaro,
-            ),
+            Container(height: 6, width: double.infinity, color: AppColors.primarioClaro),
           ],
         ),
       ),

@@ -13,6 +13,8 @@ class FavoritosView extends StatefulWidget {
 }
 
 class _FavoritosViewState extends State<FavoritosView> {
+  static const String _rutaLogo = 'assets/image/logo_gato_blanco.png';
+
   @override
   void initState() {
     super.initState();
@@ -49,7 +51,11 @@ class _FavoritosViewState extends State<FavoritosView> {
                   const SizedBox(height: 16),
                   const Text(
                     'Aún no tienes favoritos',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.grisOscuro),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.grisOscuro,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   const Text(
@@ -80,9 +86,12 @@ class _FavoritosViewState extends State<FavoritosView> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(12),
                         child: Image.asset(
-                          'logo_gato_blanco.pngs/logo_gato_blanco.png',
+                          _rutaLogo,
                           fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) => const Icon(Icons.image_not_supported, color: Colors.grey),
+                          errorBuilder: (context, error, stackTrace) => const Icon(
+                            Icons.image_not_supported,
+                            color: Colors.grey,
+                          ),
                         ),
                       ),
                     ),
