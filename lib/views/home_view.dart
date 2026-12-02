@@ -458,7 +458,7 @@ class _HomeViewState extends State<HomeView> {
     ValueChanged<String?> onSelect = (_) {};
 
     if (_filtroAbierto == 'Categoría') {
-      opciones = ['Todas', 'Animales', 'Flores', 'Transporte'];
+      opciones = ['Todas', 'Animales', 'Flores', 'Transporte', 'Figuras'];
       seleccionActual = _viewModel.categoriaSeleccionada;
       onSelect = _viewModel.cambiarCategoria;
     } else if (_filtroAbierto == 'Dificultad') {
