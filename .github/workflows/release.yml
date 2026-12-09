@@ -51,8 +51,14 @@ jobs:
       - name: Renombrar IPA
         run: |
           mkdir -p out
-          # Buscamos el archivo .ipa en TODA la carpeta build y lo copiamos
-          find build -name "*.ipa" -exec cp {} "out/origawi-unsigned.ipa" \;
+          find build -name "*.ipa" -exec cp {} "out/origawi.ipa" \;
+          
+      - uses: actions/upload-artifact@v4
+        with: 
+          name: ipa
+          path: "out/*.ipa"
+          if-no-files-found: error
+
   publish:
     needs: [android, ios]
     runs-on: ubuntu-latest
