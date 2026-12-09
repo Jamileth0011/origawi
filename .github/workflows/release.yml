@@ -22,10 +22,10 @@ jobs:
       # 1. Arreglamos Gradle
       - run: sed -i 's/distributionUrl=.*/distributionUrl=https\\:\/\/services.gradle.org\/distributions\/gradle-8.4-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
       - run: flutter pub get
-      # 2. La magia: Obligamos a crear android e ios aquí mismo
+      # 2. Crear carpetas y compilar
       - run: flutter create . --platforms=android,ios
-      # 3. Compilamos
       - run: flutter build apk --release
+      # 3. Guardar
       - name: Renombrar APK
         run: mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk "out/origawi.apk"
       - uses: actions/upload-artifact@v4
@@ -38,25 +38,26 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: false }
       
-      # 1. DESTRUIMOS la carpeta ios local para que no herede errores de SPM
+      # 1. Destruir y recrear carpeta ios para evitar errores de SPM
       - run: rm -rf ios
       - run: flutter create . --platforms=ios
       
-      # 2. Instalamos dependencias y compilamos con CocoaPods
+      # 2. Dependencias y compilación
       - run: flutter pub get
       - run: cd ios && pod install
       - run: flutter build ipa --release --no-codesign
       
-      # 3. Guardamos el IPA
-          # 1. Crear la carpeta de salida
+      # 3. Buscar el IPA en la ruta correcta y copiarlo
       - name: Preparar salida
         run: mkdir -p out
-
-      # 2. Buscar el archivo .ipa en todo el build y copiarlo
       - name: Renombrar IPA
-        run: find build -name "*.ipa" -exec cp {} out/origawi.ipa \;
-
-      # 3. Subir el artefacto (si la carpeta out está vacía, fallará, pero el paso 2 debería haberlo llenado)
+        run: |
+          # Buscamos en la ruta del archive, y si no, en cualquier lado dentro de build
+          cp build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/Runner.ipa out/origawi.ipa 2>/dev/null || \
+          cp build/ios/ipa/*.ipa out/origawi.ipa 2>/dev/null || \
+          find build -type f -name "*.ipa" -exec cp {} out/origawi.ipa \;
+      
+      # 4. Subir el artefacto
       - uses: actions/upload-artifact@v4
         with:
           name: ipa
