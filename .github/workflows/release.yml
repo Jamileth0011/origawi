@@ -38,30 +38,29 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: false }
       
-      # 1. Destruir y recrear carpeta ios para evitar errores de SPM
+      # 1. Limpieza y recreación de iOS
       - run: rm -rf ios
       - run: flutter create . --platforms=ios
-      
-      # 2. Dependencias y compilación
       - run: flutter pub get
       - run: cd ios && pod install
+      
+      # 2. Compilamos el IPA sin firmar
       - run: flutter build ipa --release --no-codesign
       
-      # 3. Buscar el IPA en la ruta correcta y copiarlo
-      - name: Preparar salida
-        run: mkdir -p out
-      - name: Renombrar IPA
+      # 3. Creamos la carpeta out y empaquetamos el IPA manualmente
+      - name: Empaquetar IPA
         run: |
-          # Buscamos en la ruta del archive, y si no, en cualquier lado dentro de build
-          cp build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/Runner.ipa out/origawi.ipa 2>/dev/null || \
-          cp build/ios/ipa/*.ipa out/origawi.ipa 2>/dev/null || \
-          find build -type f -name "*.ipa" -exec cp {} out/origawi.ipa \;
+          mkdir -p out
+          mkdir -p Payload
+          # Buscamos la app compilada, la metemos en Payload y la zipeamos como .ipa
+          find build/ios -name "Runner.app" -exec cp -r {} Payload/ \;
+          zip -r out/origawi.ipa Payload
       
-      # 4. Subir el artefacto
+      # 4. Subimos el archivo final
       - uses: actions/upload-artifact@v4
         with:
           name: ipa
-          path: out/*.ipa
+          path: out/origawi.ipa
           if-no-files-found: error
 
   publish:
