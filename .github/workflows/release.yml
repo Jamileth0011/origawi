@@ -67,10 +67,16 @@ jobs:
     needs: [android, ios]
     runs-on: ubuntu-latest
     steps:
+      # 1. Descargamos el código para que Git funcione
+      - uses: actions/checkout@v4
+      
+      # 2. Descargamos los archivos compilados
       - uses: actions/download-artifact@v4
         with: { name: apk, path: out }
       - uses: actions/download-artifact@v4
         with: { name: ipa, path: out }
+      
+      # 3. Publicamos el Release
       - name: Publicar build automatico
         env:
           GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
