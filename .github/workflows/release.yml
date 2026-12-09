@@ -1,21 +1,19 @@
 name: Build automatico (APK + IPA)
 
-# Automatico de verdad: cada push a main o master construye y publica el build solo.
-# No hay que crear tags, abrir releases a mano ni tocar este archivo.
 on:
   push:
     branches: [main, master]
   workflow_dispatch: {}
 
 permissions:
-  contents: write                # para publicar la release
+  contents: write
 
 jobs:
   android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Nombre de la app (desde pubspec.yaml)
+      - name: Nombre de la app
         id: meta
         run: |
           NAME="$(awk '/^name:/' pubspec.yaml | head -1 | sed 's/^name:[[:space:]]*//' | tr -d '"\r')"
@@ -23,9 +21,10 @@ jobs:
           echo "app=$NAME" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: true }
+      - name: Fix Gradle Version
+        run: |
+          sed -i 's/gradle-9\.[0-9]*\.[0-9]*-all/gradle-8.4-all/g' android/gradle/wrapper/gradle-wrapper.properties
       - run: flutter pub get
-      - run: flutter clean
-      - run: flutter create . --platforms=android,ios
       - run: flutter build apk --release
       - name: Renombrar APK
         env: { APP_NAME: "${{ steps.meta.outputs.app }}" }
@@ -38,7 +37,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Nombre de la app (desde pubspec.yaml)
+      - name: Nombre de la app
         id: meta
         run: |
           NAME="$(awk '/^name:/' pubspec.yaml | head -1 | sed 's/^name:[[:space:]]*//' | tr -d '"\r')"
@@ -47,10 +46,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: true }
       - run: flutter pub get
-      - run: flutter clean
-      - run: flutter create . --platforms=android,ios
-      - run: cd ios && pod install --repo-update || true
-      # --no-codesign = IPA sin certificado de Apple (se instala con AltStore/Sideloadly).
+      - run: flutter create . --platforms=ios
       - run: flutter build ipa --release --no-codesign
       - name: Renombrar IPA
         env: { APP_NAME: "${{ steps.meta.outputs.app }}" }
@@ -67,7 +63,6 @@ jobs:
         with: { name: apk, path: out }
       - uses: actions/download-artifact@v4
         with: { name: ipa, path: out }
-      # Release rotatoria de tag fijo "build": se borra la anterior y se publica la nueva en cada push.
       - name: Publicar build automatico
         env:
           GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
@@ -75,6 +70,6 @@ jobs:
           BRANCH="$(echo "$GITHUB_REF" | sed 's|^refs/heads/||')"
           SHORT="${GITHUB_SHA::7}"
           gh release delete build --cleanup-tag --yes >/dev/null 2>&1 || true
-          gh release create build --target "$BRANCH" --title "Build automatico $SHORT"
-            --notes "APK + IPA sin firmar, generados automaticamente en el push a main (${{ github.sha }})"
+          gh release create build --target "$BRANCH" --title "Build automatico $SHORT" \
+            --notes "APK + IPA sin firmar, generados automaticamente."
           gh release upload build out/* --clobber
