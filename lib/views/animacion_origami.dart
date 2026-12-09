@@ -158,7 +158,7 @@ class _PintorOrigami extends CustomPainter {
     final marca = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = _borde.withValues(alpha: 0.4);
+      ..color = _borde.withOpacity(0.4);
 
     for (final f in anim.transiciones[idx].formas) {
       final op = f.opacidadInicio + (f.opacidadFin - f.opacidadInicio) * e;
@@ -179,8 +179,8 @@ class _PintorOrigami extends CustomPainter {
       // La pieza que gira se oscurece un poco al levantarse (sensación de luz)
       final elevacion = f.ejeA == null ? 0.0 : math.sin(math.pi * e);
       relleno.color = Color.lerp(colorBase, Colors.black, 0.22 * elevacion)!
-          .withValues(alpha: op);
-      contorno.color = _borde.withValues(alpha: 0.67 * op);
+          .withOpacity(op);
+      contorno.color = _borde.withOpacity(0.67 * op);
       canvas.drawPath(path, relleno);
       canvas.drawPath(path, contorno);
 
@@ -201,7 +201,7 @@ class _PintorOrigami extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFF1A2E1A).withValues(alpha: alfa);
+        ..color = const Color(0xFF1A2E1A).withOpacity(alfa);
       for (final g in anim.transiciones[idx].guias) {
         _lineaDiscontinua(canvas, aPantalla(g.a), aPantalla(g.b), trazo);
 

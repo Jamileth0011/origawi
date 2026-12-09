@@ -41,8 +41,9 @@ jobs:
       # 1. La magia: Obligamos a crear android e ios aquí mismo
       - run: flutter create . --platforms=android,ios
       # 2. Instalamos pods (por si acaso)
-      - run: cd ios && pod install --repo-update || true
-      # 3. Compilamos
+      - run: cd ios
+      - run: pod install
+      - run: flutter build ios --config-only      # 3. Compilamos
       - run: flutter build ipa --release --no-codesign
       - name: Renombrar IPA
         run: mkdir -p out && find build/ios/ipa -name "*.ipa" -exec cp {} "out/origawi-unsigned.ipa" \;
