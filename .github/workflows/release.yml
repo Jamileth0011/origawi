@@ -24,6 +24,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: true }
       - run: flutter pub get
+      - run: flutter clean
+      - run: flutter create . --platforms=android,ios
       - run: flutter build apk --release
       - name: Renombrar APK
         env: { APP_NAME: "${{ steps.meta.outputs.app }}" }
@@ -45,6 +47,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: true }
       - run: flutter pub get
+      - run: flutter clean
+      - run: flutter create . --platforms=android,ios
       - run: cd ios && pod install --repo-update || true
       # --no-codesign = IPA sin certificado de Apple (se instala con AltStore/Sideloadly).
       - run: flutter build ipa --release --no-codesign

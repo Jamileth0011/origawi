@@ -486,7 +486,9 @@ class _TutorialViewState extends State<TutorialView> {
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 scrollDirection: Axis.horizontal,
                 itemCount: totalPasos,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                separatorBuilder: (_, __) {
+                  return const SizedBox(width: 8);
+                },
                 itemBuilder: (context, idx) {
                   final bool activo = idx == _indicePasoActual;
                   final bool completado = idx < _indicePasoActual;
