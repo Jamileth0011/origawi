@@ -19,11 +19,11 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: false }
-      # Forzamos la version de Gradle en el servidor antes de compilar
-      - name: Arreglar Gradle
-        run: |
-          sed -i 's/distributionUrl=.*/distributionUrl=https\\:\/\/services.gradle.org\/distributions\/gradle-8.4-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
+      # Forzar gradle 8.4
+      - run: sed -i 's/distributionUrl=.*/distributionUrl=https\\:\/\/services.gradle.org\/distributions\/gradle-8.4-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
       - run: flutter pub get
+      # EL TRUCO: Forzamos la creacion de android e ios en el servidor
+      - run: flutter create . --platforms=android,ios
       - run: flutter build apk --release
       - name: Renombrar APK
         run: |
@@ -38,8 +38,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: false }
       - run: flutter pub get
-      # Forzamos la creacion de los archivos de iOS
-      - run: flutter create . --platforms=ios
+      # EL TRUCO: Forzamos la creacion de android e ios en el servidor
+      - run: flutter create . --platforms=android,ios
       - run: cd ios && pod install --repo-update
       - run: flutter build ipa --release --no-codesign
       - name: Renombrar IPA
