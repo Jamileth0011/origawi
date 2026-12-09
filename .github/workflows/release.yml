@@ -38,15 +38,18 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: false }
       - run: flutter pub get
-      # 1. La magia: Obligamos a crear android e ios aquí mismo
-      - run: flutter create . --platforms=android,ios
-      # 2. Instalamos pods (por si acaso)
-      - run: cd ios
-      - run: pod install
-      - run: flutter build ios --config-only      # 3. Compilamos
+      - run: flutter create . --platforms=ios
+      
+      # AQUI ESTA EL TRUCO:
+      # Forzamos a Flutter a crear el archivo Podfile y las dependencias
+      - run: flutter build ios --config-only
+      - run: cd ios && pod install
+      
+      # Ahora sí, compilamos
       - run: flutter build ipa --release --no-codesign
       - name: Renombrar IPA
-        run: mkdir -p out && find build/ios/ipa -name "*.ipa" -exec cp {} "out/origawi-unsigned.ipa" \;
+        run: |
+          mkdir -p out && find build/ios/ipa -name "*.ipa" -exec cp {} "out/origawi-unsigned.ipa" \;
       - uses: actions/upload-artifact@v4
         with: { name: ipa, path: "out/*.ipa", if-no-files-found: error }
 
