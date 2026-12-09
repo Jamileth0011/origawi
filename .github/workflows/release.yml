@@ -13,20 +13,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Nombre de la app
-        id: meta
-        run: |
-          NAME="$(awk '/^name:/' pubspec.yaml | head -1 | sed 's/^name:[[:space:]]*//' | tr -d '"\r')"
-          [ -n "$NAME" ] || NAME="${{ github.event.repository.name }}"
-          echo "app=$NAME" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v3
+        with:
+          distribution: 'zulu'
+          java-version: '17'
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: false }
+      # Forzamos la version de Gradle en el servidor antes de compilar
+      - name: Arreglar Gradle
+        run: |
+          sed -i 's/distributionUrl=.*/distributionUrl=https\\:\/\/services.gradle.org\/distributions\/gradle-8.4-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
       - run: flutter pub get
       - run: flutter build apk --release
       - name: Renombrar APK
-        env: { APP_NAME: "${{ steps.meta.outputs.app }}" }
         run: |
-          mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk "out/$APP_NAME.apk"
+          mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk "out/origawi.apk"
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: "out/*.apk", if-no-files-found: error }
 
@@ -34,21 +35,16 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Nombre de la app
-        id: meta
-        run: |
-          NAME="$(awk '/^name:/' pubspec.yaml | head -1 | sed 's/^name:[[:space:]]*//' | tr -d '"\r')"
-          [ -n "$NAME" ] || NAME="${{ github.event.repository.name }}"
-          echo "app=$NAME" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: false }
       - run: flutter pub get
+      # Forzamos la creacion de los archivos de iOS
       - run: flutter create . --platforms=ios
+      - run: cd ios && pod install --repo-update
       - run: flutter build ipa --release --no-codesign
       - name: Renombrar IPA
-        env: { APP_NAME: "${{ steps.meta.outputs.app }}" }
         run: |
-          mkdir -p out && find build/ios/ipa -name "*.ipa" -exec cp {} "out/$APP_NAME-unsigned.ipa" \;
+          mkdir -p out && find build/ios/ipa -name "*.ipa" -exec cp {} "out/origawi-unsigned.ipa" \;
       - uses: actions/upload-artifact@v4
         with: { name: ipa, path: "out/*.ipa", if-no-files-found: error }
 
