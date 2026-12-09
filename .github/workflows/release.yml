@@ -19,15 +19,15 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: false }
-      # Forzamos la version de Gradle en el servidor antes de compilar
-      - name: Arreglar Gradle
-        run: |
-          sed -i 's/distributionUrl=.*/distributionUrl=https\\:\/\/services.gradle.org\/distributions\/gradle-8.4-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
+      # 1. Arreglamos Gradle
+      - run: sed -i 's/distributionUrl=.*/distributionUrl=https\\:\/\/services.gradle.org\/distributions\/gradle-8.4-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
       - run: flutter pub get
+      # 2. La magia: Obligamos a crear android e ios aquí mismo
+      - run: flutter create . --platforms=android,ios
+      # 3. Compilamos
       - run: flutter build apk --release
       - name: Renombrar APK
-        run: |
-          mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk "out/origawi.apk"
+        run: mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk "out/origawi.apk"
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: "out/*.apk", if-no-files-found: error }
 
@@ -38,13 +38,14 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: false }
       - run: flutter pub get
-      # Forzamos la creacion de los archivos de iOS
-      - run: flutter create . --platforms=ios
-      - run: cd ios && pod install --repo-update
+      # 1. La magia: Obligamos a crear android e ios aquí mismo
+      - run: flutter create . --platforms=android,ios
+      # 2. Instalamos pods (por si acaso)
+      - run: cd ios && pod install --repo-update || true
+      # 3. Compilamos
       - run: flutter build ipa --release --no-codesign
       - name: Renombrar IPA
-        run: |
-          mkdir -p out && find build/ios/ipa -name "*.ipa" -exec cp {} "out/origawi-unsigned.ipa" \;
+        run: mkdir -p out && find build/ios/ipa -name "*.ipa" -exec cp {} "out/origawi-unsigned.ipa" \;
       - uses: actions/upload-artifact@v4
         with: { name: ipa, path: "out/*.ipa", if-no-files-found: error }
 
@@ -64,5 +65,5 @@ jobs:
           SHORT="${GITHUB_SHA::7}"
           gh release delete build --cleanup-tag --yes >/dev/null 2>&1 || true
           gh release create build --target "$BRANCH" --title "Build automatico $SHORT" \
-            --notes "APK + IPA sin firmar, generados automaticamente."
+            --notes "APK + IPA sin firmar."
           gh release upload build out/* --clobber
