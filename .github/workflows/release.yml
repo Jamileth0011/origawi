@@ -48,15 +48,19 @@ jobs:
       - run: flutter build ipa --release --no-codesign
       
       # 3. Guardamos el IPA
+          # 1. Crear la carpeta de salida
+      - name: Preparar salida
+        run: mkdir -p out
+
+      # 2. Buscar el archivo .ipa en todo el build y copiarlo
       - name: Renombrar IPA
-        run: |
-          mkdir -p out
-          find build -name "*.ipa" -exec cp {} "out/origawi.ipa" \;
-          
+        run: find build -name "*.ipa" -exec cp {} out/origawi.ipa \;
+
+      # 3. Subir el artefacto (si la carpeta out está vacía, fallará, pero el paso 2 debería haberlo llenado)
       - uses: actions/upload-artifact@v4
-        with: 
+        with:
           name: ipa
-          path: "out/*.ipa"
+          path: out/*.ipa
           if-no-files-found: error
 
   publish:
