@@ -38,20 +38,21 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.19.0", cache: false }
       
-      # Limpieza
+      # 1. Limpieza profunda: borramos TODO lo que pueda tener rastro de SPM
       - run: rm -rf ~/Library/Developer/Xcode/DerivedData
       - run: flutter clean
-      - run: rm -rf ios/Pods ios/Podfile.lock ios/Flutter/ephemeral
+      - run: rm -rf ios/Pods ios/Podfile.lock ios/Flutter/ephemeral ios/.symlinks
+      - run: rm -rf ios/Flutter/FlutterGeneratedPluginSwiftPackage
       
-      # Reconstruccion y dependencias
+      # 2. Generamos el proyecto y las dependencias de CocoaPods
       - run: flutter pub get
       - run: flutter create . --platforms=ios
-      - run: flutter build ios --config-only
-      - run: cd ios && pod install
       
-      # Compilacion final
+      # 3. Forzamos la creación del Podfile y compilamos
+      - run: cd ios && pod install
       - run: flutter build ipa --release --no-codesign
       
+      # 4. Guardamos el IPA
       - name: Renombrar IPA
         run: |
           mkdir -p out && find build/ios/ipa -name "*.ipa" -exec cp {} "out/origawi-unsigned.ipa" \;
