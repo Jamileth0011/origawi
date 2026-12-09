@@ -20,10 +20,7 @@ jobs:
           [ -n "$NAME" ] || NAME="${{ github.event.repository.name }}"
           echo "app=$NAME" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@v2
-        with: { flutter-version: "3.19.0", cache: true }
-      - name: Fix Gradle Version
-        run: |
-          sed -i 's/gradle-9\.[0-9]*\.[0-9]*-all/gradle-8.4-all/g' android/gradle/wrapper/gradle-wrapper.properties
+        with: { flutter-version: "3.19.0", cache: false }
       - run: flutter pub get
       - run: flutter build apk --release
       - name: Renombrar APK
@@ -44,7 +41,7 @@ jobs:
           [ -n "$NAME" ] || NAME="${{ github.event.repository.name }}"
           echo "app=$NAME" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@v2
-        with: { flutter-version: "3.19.0", cache: true }
+        with: { flutter-version: "3.19.0", cache: false }
       - run: flutter pub get
       - run: flutter create . --platforms=ios
       - run: flutter build ipa --release --no-codesign
